@@ -12,12 +12,12 @@ import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.converter.HttpMessageNotWritableException;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 
 public class GrantResponseHttpMessageConverter implements HttpMessageConverter<GrantResponse> {
 
-    private final MappingJackson2HttpMessageConverter jackson2HttpMessageConverter = new MappingJackson2HttpMessageConverter();
+    private final JacksonJsonHttpMessageConverter jacksonJsonHttpMessageConverter = new JacksonJsonHttpMessageConverter();
 
     @Override
     public boolean canRead(Class<?> clazz, MediaType mediaType) {
@@ -29,12 +29,12 @@ public class GrantResponseHttpMessageConverter implements HttpMessageConverter<G
         if(GrantResponse.class != clazz) {
             return false;
         }
-        return jackson2HttpMessageConverter.canWrite(clazz, mediaType);
+        return jacksonJsonHttpMessageConverter.canWrite(clazz, mediaType);
     }
 
     @Override
     public List<MediaType> getSupportedMediaTypes() {
-        return jackson2HttpMessageConverter.getSupportedMediaTypes();
+        return jacksonJsonHttpMessageConverter.getSupportedMediaTypes();
     }
 
     @Override
@@ -63,6 +63,6 @@ public class GrantResponseHttpMessageConverter implements HttpMessageConverter<G
             responseData.put(OAuth2ParameterNames.REFRESH_TOKEN, grantResponse.getRefreshToken().getValue());
         }
 
-        jackson2HttpMessageConverter.write(responseData, contentType, outputMessage);
+        jacksonJsonHttpMessageConverter.write(responseData, contentType, outputMessage);
     }
 }
