@@ -5,7 +5,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.core.convert.support.GenericConversionService;
-import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.converter.HttpMessageConverters.ServerBuilder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -16,10 +16,12 @@ public class OAuth2WebMvcConfigurer implements WebMvcConfigurer {
     private final List<Converter<MultiValueMap<String, String>, ? extends GrantRequest>> converters;
 
     @Override
-    public void configureMessageConverters(List<HttpMessageConverter<?>> httpMessageConverters) {
+    public void configureMessageConverters(ServerBuilder builder) {
         var conversionService = new GenericConversionService();
         converters.forEach(conversionService::addConverter);
-        httpMessageConverters.add(0, new GrantRequestHttpMessageConverter(conversionService));
-        httpMessageConverters.add(0, new GrantResponseHttpMessageConverter());
+        builder.configureMessageConvertersList(httpMessageConverters -> {
+            httpMessageConverters.addFirst(new GrantRequestHttpMessageConverter(conversionService));
+            httpMessageConverters.addFirst(new GrantResponseHttpMessageConverter());
+        });
     }
 }

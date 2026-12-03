@@ -1,6 +1,7 @@
 server:
   port: 9089
-  error.include-message: always
+
+spring.web.error.include-message: always
 
 management:
   server:
