@@ -18,7 +18,10 @@ public class RandomJWKSelectionJWKSource<C extends SecurityContext> implements J
     @Override
     public List<JWK> get(JWKSelector jwkSelector, C context) throws KeySourceException {
         var keys = delegate.get(jwkSelector, context);
+        if (keys.size() <= 1) {
+            return keys;
+        }
         var randomIndex = RANDOM.nextInt(keys.size());
-        return keys.subList(randomIndex, 1);
+        return keys.subList(randomIndex, randomIndex + 1);
     }
 }

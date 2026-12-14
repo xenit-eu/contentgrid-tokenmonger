@@ -48,6 +48,7 @@ public class CommonConfigurationFactory {
                 .issuer(tokenEncoderProperties.getIssuer())
                 .jwkSource(jwkSource)
                 .jwsAlgorithms(tokenEncoderProperties.getJwsAlgorithms())
+                .signingAlgorithm(tokenEncoderProperties.getSigningAlgorithm())
                 .build();
     }
 

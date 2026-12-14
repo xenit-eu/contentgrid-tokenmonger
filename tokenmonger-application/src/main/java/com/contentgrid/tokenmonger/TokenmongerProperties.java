@@ -3,6 +3,7 @@ package com.contentgrid.tokenmonger;
 import com.contentgrid.tokenmonger.validation.IssuerOrJwkSetUriNotEmpty;
 import com.nimbusds.jose.JWSAlgorithm;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -11,6 +12,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.hibernate.validator.constraints.URL;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.validation.annotation.Validated;
 
 @ConfigurationProperties("contentgrid.tokenmonger")
@@ -33,6 +35,23 @@ public class TokenmongerProperties {
         @NotEmpty
         private String activeSigningKeys;
         private String retiredSigningKeys;
+
+        /**
+         * Algorithm used to sign issued tokens. Must be an asymmetric algorithm that is also listed in
+         * {@link #getJwsAlgorithms()}. Defaults to RS256 for compatibility with existing deployments.
+         */
+        @NotNull
+        private JWSAlgorithm signingAlgorithm = JWSAlgorithm.RS256;
+
+        @AssertTrue(message = "signing-algorithm must be an asymmetric (RSA or EC) JWS algorithm")
+        public boolean isSigningAlgorithmSupported() {
+            return signingAlgorithm == null || SignatureAlgorithm.from(signingAlgorithm.getName()) != null;
+        }
+
+        @AssertTrue(message = "signing-algorithm must be one of the configured jws-algorithms")
+        public boolean isSigningAlgorithmAllowed() {
+            return signingAlgorithm == null || getJwsAlgorithms().contains(signingAlgorithm);
+        }
 
     }
 

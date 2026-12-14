@@ -79,17 +79,20 @@ Signing keys are regularly (but not immediately) reloaded from filesystem.
 | `contentgrid.tokenmonger.user-extension-access.issuer`                                | URI              | Issuer for the User Extension Access Token                                                          |
 | `contentgrid.tokenmonger.user-extension-access.active-signing-keys`                   | location pattern | File pattern to load active signing keys from for the User Extension Access Token                   |
 | `contentgrid.tokenmonger.user-extension-access.retired-signing-keys`                  | location pattern | File pattern to load retired signing keys from for the User Extension Access Token                  |
-| `contentgrid.tokenmonger.user-extension-access.jws-algorithms`                        | string list      | Signing algorithms used for the User Extension Access Token                                         |
+| `contentgrid.tokenmonger.user-extension-access.jws-algorithms`                        | string list      | Signing algorithms trusted for the User Extension Access Token                                      |
+| `contentgrid.tokenmonger.user-extension-access.signing-algorithm`                     | string           | Algorithm used to sign the User Extension Access Token (default `RS256`); must be listed in `jws-algorithms`|
 | `contentgrid.tokenmonger.extension-application-access.issuer`                         | URI              | Issuer for the Extension Application Access Token                                                   |
 | `contentgrid.tokenmonger.extension-application-access.active-signing-keys`            | location pattern | File pattern to load active signing keys from for the Extension Application Access Token            |
 | `contentgrid.tokenmonger.extension-application-access.retired-signing-keys`           | location pattern | File pattern to load retired signing keys from for the Extension Application Access Token           |
-| `contentgrid.tokenmonger.extension-application-access.jws-algorithms`                 | string list      | Signing algorithms used for the Extension Application Access Token                                  |
+| `contentgrid.tokenmonger.extension-application-access.jws-algorithms`                 | string list      | Signing algorithms trusted for the Extension Application Access Token                               |
+| `contentgrid.tokenmonger.extension-application-access.signing-algorithm`              | string           | Algorithm used to sign the Extension Application Access Token (default `RS256`); must be listed in `jws-algorithms`|
 | `contentgrid.tokenmonger.extension-delegated-application-access.issuer`               | URI              | Issuer for the Extension-Delegated Application Access Token                                         |
 | `contentgrid.tokenmonger.extension-delegated-application-access.active-signing-keys`  | location pattern | File pattern to load active signing keys from for the Extension-Delegated Application Access Token  |
 | `contentgrid.tokenmonger.extension-delegated-application-access.retired-signing-keys` | location pattern | File pattern to load retired signing keys from for the Extension-Delegated Application Access Token |
-| `contentgrid.tokenmonger.extension-delegated-application-access.jws-algorithms`       | string list      | Signing algorithms used for the Extension-Delegated Application Access Token                        |
+| `contentgrid.tokenmonger.extension-delegated-application-access.jws-algorithms`       | string list      | Signing algorithms trusted for the Extension-Delegated Application Access Token                     |
+| `contentgrid.tokenmonger.extension-delegated-application-access.signing-algorithm`    | string           | Algorithm used to sign the Extension-Delegated Application Access Token (default `RS256`); must be listed in `jws-algorithms`|
 
-For every JWT issuer least `issuer` and `active-signing-keys` properties must be configured.
+For every JWT issuer, at least `issuer` and `active-signing-keys` properties must be configured.
 URLs for the token-endpoint and JWK Set are automatically exposed underneath on the configured `issuer` URL; [RFC8418] Authorization Server metadata is also available
 
 ### Extension registration
