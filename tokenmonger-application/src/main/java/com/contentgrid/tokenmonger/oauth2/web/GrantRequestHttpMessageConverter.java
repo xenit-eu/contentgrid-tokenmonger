@@ -27,9 +27,6 @@ public class GrantRequestHttpMessageConverter implements HttpMessageConverter<Gr
             ResolvableType.forClassWithGenerics(MultiValueMap.class, String.class, String.class), null, null);
 
     private final FormHttpMessageConverter formHttpMessageConverter = new FormHttpMessageConverter();
-    {
-        formHttpMessageConverter.setSupportedMediaTypes(List.of(MediaType.APPLICATION_FORM_URLENCODED));
-    }
 
     private final ConversionService conversionService;
 
@@ -55,8 +52,7 @@ public class GrantRequestHttpMessageConverter implements HttpMessageConverter<Gr
     public GrantRequest read(Class<? extends GrantRequest> clazz, HttpInputMessage inputMessage)
             throws IOException, HttpMessageNotReadableException {
         var multiValueMap = formHttpMessageConverter.read(
-                null,
-                inputMessage
+                MULTI_VALUE_MAP_TYPE_DESCRIPTOR.getResolvableType(), inputMessage, null
         );
 
         try {
