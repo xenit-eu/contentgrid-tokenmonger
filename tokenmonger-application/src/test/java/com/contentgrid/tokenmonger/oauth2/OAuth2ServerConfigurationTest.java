@@ -107,6 +107,7 @@ class OAuth2ServerConfigurationTest {
 
         assertThat(jwt.getHeaders()).containsEntry("alg", algorithm)
                 .containsEntry("kid", key.getKeyID());
+        assertThat(jwt.getClaimAsString("iss")).isEqualTo(ISSUER);
         assertVerifies(jwt, key, algorithm);
     }
 
