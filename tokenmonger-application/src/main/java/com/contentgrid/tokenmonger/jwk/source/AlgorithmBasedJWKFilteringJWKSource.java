@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public class AlgorithmBasedJWKFilteringJWKSource<C extends SecurityContext> implements JWKSource<C> {
@@ -20,14 +21,18 @@ public class AlgorithmBasedJWKFilteringJWKSource<C extends SecurityContext> impl
 
     private final JWKMatcher additionalMatcher;
 
-    public AlgorithmBasedJWKFilteringJWKSource(JWKSource<C> delegate, Set<JWSAlgorithm> acceptableAlgorithms) {
+    public AlgorithmBasedJWKFilteringJWKSource(JWKSource<C> delegate, Set<SignatureAlgorithm> acceptableAlgorithms) {
         this(delegate, createJWKMatcher(acceptableAlgorithms));
 
     }
 
-    private static JWKMatcher createJWKMatcher(Set<JWSAlgorithm> acceptableAlgorithms) {
+    private static JWKMatcher createJWKMatcher(Set<SignatureAlgorithm> acceptableAlgorithms) {
         return new JWKMatcher.Builder()
-                .keyTypes(acceptableAlgorithms.stream().map(KeyType::forAlgorithm).collect(Collectors.toUnmodifiableSet()))
+                .keyTypes(acceptableAlgorithms.stream()
+                        .map(SignatureAlgorithm::getName)
+                        .map(JWSAlgorithm::parse)
+                        .map(KeyType::forAlgorithm)
+                        .collect(Collectors.toUnmodifiableSet()))
                 .build();
     }
 

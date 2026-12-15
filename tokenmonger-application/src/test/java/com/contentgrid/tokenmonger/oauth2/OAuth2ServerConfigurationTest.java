@@ -44,7 +44,7 @@ class OAuth2ServerConfigurationTest {
         return new ECKeyGenerator(curve).keyUse(KeyUse.SIGNATURE).keyIDFromThumbprint(true).generate();
     }
 
-    private static OAuth2ServerConfiguration configuration(JWSAlgorithm signingAlgorithm, List<JWK> keys) {
+    private static OAuth2ServerConfiguration configuration(SignatureAlgorithm signingAlgorithm, List<JWK> keys) {
         return OAuth2ServerConfiguration.builder()
                 .issuer(ISSUER)
                 .jwsAlgorithms(Set.of(signingAlgorithm))
@@ -63,9 +63,9 @@ class OAuth2ServerConfigurationTest {
     }
 
     @SneakyThrows
-    private static void assertVerifies(Jwt jwt, JWK key, JWSAlgorithm algorithm) {
+    private static void assertVerifies(Jwt jwt, JWK key, SignatureAlgorithm algorithm) {
         var signedJwt = SignedJWT.parse(jwt.getTokenValue());
-        assertThat(signedJwt.getHeader().getAlgorithm()).isEqualTo(algorithm);
+        assertThat(signedJwt.getHeader().getAlgorithm()).isEqualTo(JWSAlgorithm.parse(algorithm.getName()));
         var verifier = switch (key.getKeyType().getValue()) {
             case "RSA" -> new RSASSAVerifier(key.toRSAKey());
             case "EC" -> new ECDSAVerifier(key.toECKey());
@@ -75,24 +75,24 @@ class OAuth2ServerConfigurationTest {
         assertThat(signedJwt.getJWTClaimsSet().getSubject()).isEqualTo("subject");
     }
 
-    static Stream<JWSAlgorithm> rsa_algorithms() {
+    static Stream<SignatureAlgorithm> rsa_algorithms() {
         return Stream.of(
-                JWSAlgorithm.RS256, JWSAlgorithm.RS384, JWSAlgorithm.RS512,
-                JWSAlgorithm.PS256, JWSAlgorithm.PS384, JWSAlgorithm.PS512
+                SignatureAlgorithm.RS256, SignatureAlgorithm.RS384, SignatureAlgorithm.RS512,
+                SignatureAlgorithm.PS256, SignatureAlgorithm.PS384, SignatureAlgorithm.PS512
         );
     }
 
-    static Stream<JWSAlgorithm> ec_algorithms() {
-        return Stream.of(JWSAlgorithm.ES256, JWSAlgorithm.ES384, JWSAlgorithm.ES512);
+    static Stream<SignatureAlgorithm> ec_algorithms() {
+        return Stream.of(SignatureAlgorithm.ES256, SignatureAlgorithm.ES384, SignatureAlgorithm.ES512);
     }
 
     @ParameterizedTest
     @MethodSource("rsa_algorithms")
-    void signs_with_configured_rsa_algorithm(JWSAlgorithm algorithm) {
+    void signs_with_configured_rsa_algorithm(SignatureAlgorithm algorithm) {
         var key = rsaKey();
         var jwt = encode(configuration(algorithm, List.of(key)));
 
-        assertThat(jwt.getHeaders()).containsEntry("alg", SignatureAlgorithm.from(algorithm.getName()))
+        assertThat(jwt.getHeaders()).containsEntry("alg", algorithm)
                 .containsEntry("kid", key.getKeyID());
         assertThat(jwt.getClaimAsString("iss")).isEqualTo(ISSUER);
         assertVerifies(jwt, key, algorithm);
@@ -100,42 +100,42 @@ class OAuth2ServerConfigurationTest {
 
     @ParameterizedTest
     @MethodSource("ec_algorithms")
-    void signs_with_configured_ec_algorithm(JWSAlgorithm algorithm) {
-        var curve = Curve.forJWSAlgorithm(algorithm).iterator().next();
+    void signs_with_configured_ec_algorithm(SignatureAlgorithm algorithm) {
+        var curve = Curve.forJWSAlgorithm(JWSAlgorithm.parse(algorithm.getName())).iterator().next();
         var key = ecKey(curve);
         var jwt = encode(configuration(algorithm, List.of(key)));
 
-        assertThat(jwt.getHeaders()).containsEntry("alg", SignatureAlgorithm.from(algorithm.getName()))
+        assertThat(jwt.getHeaders()).containsEntry("alg", algorithm)
                 .containsEntry("kid", key.getKeyID());
         assertVerifies(jwt, key, algorithm);
     }
 
     @ParameterizedTest
     @MethodSource("ec_algorithms")
-    void selects_only_keys_matching_signing_algorithm(JWSAlgorithm algorithm) {
+    void selects_only_keys_matching_signing_algorithm(SignatureAlgorithm algorithm) {
         var rsa1 = rsaKey();
         var rsa2 = rsaKey();
-        var curve = Curve.forJWSAlgorithm(algorithm).iterator().next();
+        var curve = Curve.forJWSAlgorithm(JWSAlgorithm.parse(algorithm.getName())).iterator().next();
         var ec = ecKey(curve);
         var configuration = configuration(algorithm, List.of(rsa1, ec, rsa2));
 
         var jwt = encode(configuration);
 
-        assertThat(jwt.getHeaders()).containsEntry("alg", SignatureAlgorithm.from(algorithm.getName()))
+        assertThat(jwt.getHeaders()).containsEntry("alg", algorithm)
                 .containsEntry("kid", ec.getKeyID());
         assertVerifies(jwt, ec, algorithm);
     }
 
     @ParameterizedTest
     @MethodSource("rsa_algorithms")
-    void selects_randomly_among_multiple_matching_keys(JWSAlgorithm algorithm) {
+    void selects_randomly_among_multiple_matching_keys(SignatureAlgorithm algorithm) {
         var rsa1 = rsaKey();
         var rsa2 = rsaKey();
         var configuration = configuration(algorithm, List.of(rsa1, ecKey(Curve.P_256), rsa2));
 
         var jwt = encode(configuration);
 
-        assertThat(jwt.getHeaders()).containsEntry("alg", SignatureAlgorithm.from(algorithm.getName()));
+        assertThat(jwt.getHeaders()).containsEntry("alg", algorithm);
         assertThat(List.of(rsa1, rsa2)).anySatisfy(key -> {
             assertThat(jwt.getHeaders()).containsEntry("kid", key.getKeyID());
             assertVerifies(jwt, key, algorithm);
@@ -147,14 +147,14 @@ class OAuth2ServerConfigurationTest {
     void does_not_use_key_pinned_to_other_algorithm() {
         var rsaPinnedToRs256 = new RSAKeyGenerator(2048).keyUse(KeyUse.SIGNATURE).algorithm(JWSAlgorithm.RS256)
                 .keyIDFromThumbprint(true).generate();
-        var configuration = configuration(JWSAlgorithm.PS256, List.of(rsaPinnedToRs256));
+        var configuration = configuration(SignatureAlgorithm.PS256, List.of(rsaPinnedToRs256));
 
         assertThatThrownBy(() -> encode(configuration)).isInstanceOf(JwtEncodingException.class);
     }
 
     @Test
     void fails_when_no_key_for_signing_algorithm() {
-        var configuration = configuration(JWSAlgorithm.ES256, List.of(rsaKey()));
+        var configuration = configuration(SignatureAlgorithm.ES256, List.of(rsaKey()));
 
         assertThatThrownBy(() -> encode(configuration)).isInstanceOf(JwtEncodingException.class);
     }

@@ -1,7 +1,6 @@
 package com.contentgrid.tokenmonger;
 
 import com.contentgrid.tokenmonger.validation.IssuerOrJwkSetUriNotEmpty;
-import com.nimbusds.jose.JWSAlgorithm;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotEmpty;
@@ -22,7 +21,7 @@ public class TokenmongerProperties {
 
     @Data
     public abstract static class IssuerProperties {
-        Set<JWSAlgorithm> jwsAlgorithms = Set.of(JWSAlgorithm.RS256);
+        Set<SignatureAlgorithm> jwsAlgorithms = Set.of(SignatureAlgorithm.RS256);
         public abstract String getIssuer();
     }
 
@@ -41,12 +40,7 @@ public class TokenmongerProperties {
          * {@link #getJwsAlgorithms()}. Defaults to RS256 for compatibility with existing deployments.
          */
         @NotNull
-        private JWSAlgorithm signingAlgorithm = JWSAlgorithm.RS256;
-
-        @AssertTrue(message = "signing-algorithm must be an asymmetric (RSA or EC) JWS algorithm")
-        public boolean isSigningAlgorithmSupported() {
-            return signingAlgorithm == null || SignatureAlgorithm.from(signingAlgorithm.getName()) != null;
-        }
+        private SignatureAlgorithm signingAlgorithm = SignatureAlgorithm.RS256;
 
         @AssertTrue(message = "signing-algorithm must be one of the configured jws-algorithms")
         public boolean isSigningAlgorithmAllowed() {

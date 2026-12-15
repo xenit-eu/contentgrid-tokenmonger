@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -35,13 +36,13 @@ public class JwtDecoderBuilder {
     private String jwkSetUri;
     private JWKSource<SecurityContext> jwkSource;
     private List<String> audience;
-    private Set<JWSAlgorithm> jwsAlgorithms = new HashSet<>();
+    private Set<SignatureAlgorithm> jwsAlgorithms = new HashSet<>();
 
-    public JwtDecoderBuilder jwsAlgorithm(JWSAlgorithm jwsAlgorithm) {
+    public JwtDecoderBuilder jwsAlgorithm(SignatureAlgorithm jwsAlgorithm) {
         return jwsAlgorithms(List.of(jwsAlgorithm));
     }
 
-    public JwtDecoderBuilder jwsAlgorithms(Collection<JWSAlgorithm> jwsAlgorithms) {
+    public JwtDecoderBuilder jwsAlgorithms(Collection<SignatureAlgorithm> jwsAlgorithms) {
         this.jwsAlgorithms.addAll(jwsAlgorithms);
         return this;
     }
@@ -83,7 +84,10 @@ public class JwtDecoderBuilder {
 
     private NimbusJwtDecoder createJwkSourceBasedDecoder() {
         var processor = new DefaultJWTProcessor<>();
-        processor.setJWSKeySelector(new JWSVerificationKeySelector<>(jwsAlgorithms, jwkSource));
+        var algorithms = jwsAlgorithms.stream()
+                .map(alg -> JWSAlgorithm.parse(alg.getName()))
+                .collect(Collectors.toSet());
+        processor.setJWSKeySelector(new JWSVerificationKeySelector<>(algorithms, jwkSource));
         processor.setJWTClaimsSetVerifier((claimsSet, context) -> {});
         return new NimbusJwtDecoder(processor);
     }
@@ -98,8 +102,8 @@ public class JwtDecoderBuilder {
             throw new IllegalStateException(
                     "Neither jwkSetUri nor issuer are provided. Can not construct a JWT decoder.");
         }
-        for (JWSAlgorithm jwsAlgorithm : jwsAlgorithms) {
-            decoderBuilder.jwsAlgorithm(SignatureAlgorithm.from(jwsAlgorithm.getName()));
+        for (SignatureAlgorithm jwsAlgorithm : jwsAlgorithms) {
+            decoderBuilder.jwsAlgorithm(jwsAlgorithm);
         }
         return decoderBuilder.build();
     }

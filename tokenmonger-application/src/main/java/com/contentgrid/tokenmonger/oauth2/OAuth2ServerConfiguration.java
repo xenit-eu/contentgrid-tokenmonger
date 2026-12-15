@@ -3,7 +3,6 @@ package com.contentgrid.tokenmonger.oauth2;
 import com.contentgrid.tokenmonger.jwk.source.JWKSourceWrapperBuilder;
 import com.contentgrid.tokenmonger.oauth2.jwt.DefaultJwsHeaderJwtEncoder;
 import com.contentgrid.tokenmonger.oauth2.jwt.IssuerInjectingJwtEncoder;
-import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.KeySourceException;
 import com.nimbusds.jose.jwk.JWKMatcher;
 import com.nimbusds.jose.jwk.JWKSelector;
@@ -35,10 +34,10 @@ public class OAuth2ServerConfiguration {
 
     String issuer;
 
-    Set<JWSAlgorithm> jwsAlgorithms;
+    Set<SignatureAlgorithm> jwsAlgorithms;
 
     @NonNull
-    JWSAlgorithm signingAlgorithm;
+    SignatureAlgorithm signingAlgorithm;
 
     @Getter(value = AccessLevel.NONE)
     JWKSource<SecurityContext> jwkSource;
@@ -57,16 +56,12 @@ public class OAuth2ServerConfiguration {
     }
 
     private JwtEncoder createJwtEncoder() {
-        var signatureAlgorithm = SignatureAlgorithm.from(signingAlgorithm.getName());
-        if (signatureAlgorithm == null) {
-            throw new IllegalStateException("Unsupported signing algorithm: " + signingAlgorithm);
-        }
         return new IssuerInjectingJwtEncoder(
                 issuer,
                 // NimbusJwtEncoder only considers keys matching the algorithm of the JWS header (key type and 'alg', if set),
                 // so a random key is picked among the active keys that can sign with the configured algorithm
                 new DefaultJwsHeaderJwtEncoder(
-                        JwsHeader.with(signatureAlgorithm).build(),
+                        JwsHeader.with(signingAlgorithm).build(),
                         new NimbusJwtEncoder(JWKSourceWrapperBuilder.from(jwkSource)
                                 .filterExpired()
                                 .selectOneRandom()
