@@ -1,8 +1,8 @@
 package com.contentgrid.tokenmonger.oauth2;
 
 import com.contentgrid.tokenmonger.jwk.source.JWKSourceWrapperBuilder;
+import com.contentgrid.tokenmonger.oauth2.jwt.DefaultJwsHeaderJwtEncoder;
 import com.contentgrid.tokenmonger.oauth2.jwt.IssuerInjectingJwtEncoder;
-import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.KeySourceException;
 import com.nimbusds.jose.jwk.JWKMatcher;
 import com.nimbusds.jose.jwk.JWKSelector;
@@ -18,9 +18,12 @@ import java.util.function.Supplier;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.Value;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
@@ -31,7 +34,10 @@ public class OAuth2ServerConfiguration {
 
     String issuer;
 
-    Set<JWSAlgorithm> jwsAlgorithms;
+    Set<SignatureAlgorithm> jwsAlgorithms;
+
+    @NonNull
+    SignatureAlgorithm signingAlgorithm;
 
     @Getter(value = AccessLevel.NONE)
     JWKSource<SecurityContext> jwkSource;
@@ -52,10 +58,15 @@ public class OAuth2ServerConfiguration {
     private JwtEncoder createJwtEncoder() {
         return new IssuerInjectingJwtEncoder(
                 issuer,
-                new NimbusJwtEncoder(JWKSourceWrapperBuilder.from(jwkSource)
-                        .filterExpired()
-                        .selectOneRandom()
-                        .build())
+                // NimbusJwtEncoder only considers keys matching the algorithm of the JWS header (key type and 'alg', if set),
+                // so a random key is picked among the active keys that can sign with the configured algorithm
+                new DefaultJwsHeaderJwtEncoder(
+                        JwsHeader.with(signingAlgorithm).build(),
+                        new NimbusJwtEncoder(JWKSourceWrapperBuilder.from(jwkSource)
+                                .filterExpired()
+                                .selectOneRandom()
+                                .build())
+                )
         );
     }
 

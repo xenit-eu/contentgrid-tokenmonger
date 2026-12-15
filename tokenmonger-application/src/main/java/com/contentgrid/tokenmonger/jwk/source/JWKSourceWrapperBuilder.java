@@ -1,12 +1,12 @@
 package com.contentgrid.tokenmonger.jwk.source;
 
-import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 
 
 @RequiredArgsConstructor(staticName = "from")
@@ -27,8 +27,8 @@ public class JWKSourceWrapperBuilder<C extends SecurityContext> {
         return wrap(RandomJWKSelectionJWKSource::new);
     }
 
-    public JWKSourceWrapperBuilder<C> filterByAlgorithms(Set<JWSAlgorithm> jwsAlgorithms) {
-        return wrap(source -> new AlgorithmBasedJWKFilteringJWKSource<>(source, jwsAlgorithms));
+    public JWKSourceWrapperBuilder<C> filterByAlgorithms(Set<SignatureAlgorithm> signatureAlgorithms) {
+        return wrap(source -> new AlgorithmBasedJWKFilteringJWKSource<>(source, signatureAlgorithms));
     }
 
     public JWKSource<C> build() {
